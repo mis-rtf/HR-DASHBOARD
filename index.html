@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Dashboard &amp; Analytics Tool</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>HR Dashboard &amp; Analytics</h1>
+            <p>Employee Master Management System</p>
+        </header>
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard Overview</button>
+            <button class="tab" onclick="switchTab('master')">👥 Employee Master</button>
+            <button class="tab" onclick="switchTab('salary')">💰 Salary &amp; Deductions</button>
+            <button class="tab" onclick="switchTab('department')">🏢 Department Analysis</button>
+            <button class="tab" onclick="switchTab('reports')">📄 HR Reports</button>
+        </div>
+        <div class="filters">
+            <div class="filter-group">
+                <label class="filter-label">Search</label>
+                <input type="text" id="searchInput" class="filter-input" placeholder="Search employees..." oninput="applyFilters()">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Department</label>
+                <select id="filterDept" class="filter-input" onchange="applyFilters()">
+                    <option value="">All Departments</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Designation</label>
+                <select id="filterDesig" class="filter-input" onchange="applyFilters()">
+                    <option value="">All Designations</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Gender</label>
+                <select id="filterGender" class="filter-input" onchange="applyFilters()">
+                    <option value="">All</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Employee Type</label>
+                <select id="filterEmpType" class="filter-input" onchange="applyFilters()">
+                    <option value="">All Types</option>
+                    <option value="Staff">Staff</option>
+                    <option value="Worker">Worker</option>
+                    <option value="Contract">Contract</option>
+                </select>
+            </div>
+            <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+            <button class="btn btn-primary" onclick="exportToCSV()" style="margin-left: auto;">📥 Export to CSV</button>
+        </div>
+        <div id="dashboardView" class="view active">
+            <div class="content">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon">👥</div>
+                        <div class="metric-value" id="totalEmp">0</div>
+                        <div class="metric-label">Total Employees</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">✅</div>
+                        <div class="metric-value" id="activeEmp">0</div>
+                        <div class="metric-label">Active Employees</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">👨</div>
+                        <div class="metric-value" id="maleCount">0</div>
+                        <div class="metric-label">Male Employees</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">👩</div>
+                        <div class="metric-value" id="femaleCount">0</div>
+                        <div class="metric-label">Female Employees</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">💰</div>
+                        <div class="metric-value" id="totalCost">₹0</div>
+                        <div class="metric-label">Total Monthly Cost</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">⚠️</div>
+                        <div class="metric-value" id="missingDocs">0</div>
+                        <div class="metric-label">Missing Documents</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+            <div class="chart-container">
+             <h3 class="chart-title">Gender Distribution</h3>
+                <canvas id="genderChart"></canvas>
+            </div>
+            <div class="chart-container">
+            <h3 class="chart-title">Employee Type Breakdown</h3>
+                <canvas id="empTypeChart"></canvas>
+            </div>
+           <div class="chart-container">
+             <h3 class="chart-title">Department Headcount</h3>
+             <canvas id="deptHeadcountChart"></canvas>
+            </div>
+           <div class="chart-container">
+            <h3 class="chart-title">Average Salary by Department</h3>
+            <canvas id="avgSalaryChart"></canvas>
+          </div>
+          </div>
+          <div class="table-container">
+              <h3 class="chart-title" style="padding: var(--space-20) var(--space-20) 0;">Department Summary</h3>
+              <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Department</th>
+                            <th>Headcount</th>
+                            <th>Male</th>
+                            <th>Female</th>
+                            <th>Avg Salary</th>
+                            <th>Total Cost</th>
+                        </tr>
+                        </thead>
+                        <tbody id="deptSummaryTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="masterView" class="view">
+            <div class="content">
+                <h2 class="section-title">Employee Master</h2>
+                <div class="table-container">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="masterTable">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortTable('empCode')">Emp Code</th>
+                                    <th onclick="sortTable('name')">Name</th>
+                                    <th onclick="sortTable('sex')">Gender</th>
+                                    <th onclick="sortTable('department')">Department</th>
+                                    <th onclick="sortTable('designation')">Designation</th>
+                                    <th onclick="sortTable('empType')">Type</th>
+                                    <th onclick="sortTable('gross')">Gross</th>
+                                    <th onclick="sortTable('joiningDate')">Joining Date</th>
+                                    <th>PAN</th>
+                                    <th>Aadhar</th>
+                                    <th>UAN</th>
+                                    <th>ESIC</th>
+                                    <th>Bank</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="salaryView" class="view">
+            <div class="content">
+                <h2 class="section-title">Salary &amp; Deductions</h2>
+                <div class="table-container">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Emp Code</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Basic</th>
+                                    <th>HRA</th>
+                                    <th>Gross</th>
+                                    <th>Bonus</th>
+                                    <th>PF (Emp)</th>
+                                    <th>PF (Emplr)</th>
+                                    <th>ESI (Emp)</th>
+                                    <th>ESI (Emplr)</th>
+                                    <th>Net Salary</th>
+                                    <th>CTC</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salaryTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="departmentView" class="view">
+            <div class="content">
+                <h2 class="section-title">Department Analysis</h2>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                    <h3 class="chart-title">Headcount by Department</h3>
+                     <canvas id="deptHeadcountChart2"></canvas>
+                </div>
+            <div class="chart-container">
+                <h3 class="chart-title">Total Cost by Department</h3>
+                <canvas id="deptCostChart"></canvas>
+            </div>
+            </div>
+                <div class="table-container">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th>Sub Department</th>
+                                    <th>Headcount</th>
+                                    <th>Male</th>
+                                    <th>Female</th>
+                                    <th>Staff</th>
+                                    <th>Worker</th>
+                                    <th>Contract</th>
+                                    <th>Avg Salary</th>
+                                    <th>Total Cost</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deptAnalysisTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="reportsView" class="view">
+            <div class="content">
+                <h2 class="section-title">HR Reports</h2>    
+                <div class="chart-container" style="margin-bottom: var(--space-24);">
+                    <h3 class="chart-title">New Joiners</h3>
+                    <div class="table-wrapper" style="max-height: 400px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Emp Code</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Joining Date</th>
+                                    <th>Gross Salary</th>
+                                </tr>
+                            </thead>
+                            <tbody id="joinersTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="chart-container" style="margin-bottom: var(--space-24);">
+                    <h3 class="chart-title">Resigned Employees</h3>
+                    <div class="table-wrapper" style="max-height: 400px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Emp Code</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Joining Date</th>
+                                    <th>Resign Date</th>
+                                    <th>Tenure (Months)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resignedTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="chart-title">Missing Documents Report</h3>
+                    <div class="table-wrapper" style="max-height: 400px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Emp Code</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Missing Documents</th>
+                                </tr>
+                            </thead>
+                            <tbody id="missingDocsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
