@@ -15,14 +15,32 @@ function loadEmployeeMasterFromSheet() {
   fetch("https://script.google.com/macros/s/AKfycbwSbvwzeYe0FcY08ANozyDEsHbPd3GmxgE1oMrVRyoOjwY7nAeSR3cY62QmDB1MSRsN/exec")
     .then(res => res.json())
     .then(data => {
-      employees = data;
+      console.log("Employee Master data:", data);
+
+      // ✅ Normalize field names for consistent rendering
+      employees = data.map(e => ({
+        empCode: e["Emp Code"] || e.empCode || '',
+        name: e["Name"] || e.name || '',
+        gender: e["Gender"] || e.gender || '',
+        department: e["Department"] || e.department || '',
+        designation: e["Designation"] || e.designation || '',
+        type: e["Type"] || e.type || '',
+        gross: toNumber(e["Gross"] || e.gross || 0),
+        joiningDate: e["Joining Date"] || e.joiningDate || '',
+        pan: e["PAN"] || e.pan || '',
+        aadhar: e["Aadhar"] || e.aadhar || '',
+        uan: e["UAN"] || e.uan || '',
+        esic: e["ESIC"] || e.esic || '',
+        bank: e["Bank"] || e.bank || ''
+      }));
+
       filteredEmployees = [...employees];
       populateFilters();
       renderMasterTable();
-      
     })
     .catch(err => console.error("Error fetching employee data:", err));
 }
+
 
 // Salary & Deductions
 function loadSalaryDataFromSheet() {
@@ -45,51 +63,101 @@ function loadDepartmentAnalysisFromSheet() {
   fetch("https://script.google.com/macros/s/AKfycbzZEzLNBvQrfisDlUCVT0tRUG8oCRw3lR5UWIqsiG3qGZ5aOx3uUxygRPTG0YFP4Q7J/exec")
     .then(res => res.json())
     .then(data => {
+      window.departmentTable = data; // ✅ enable filtering
       renderDepartmentAnalysisTable(data);
       renderDeptCostCharts(data);
     })
     .catch(err => console.error("Error fetching department analysis data:", err));
 }
 
+
 // ============================
 // Filters
 // ============================
 function populateFilters() {
-  const depts = [...new Set(employees.map(e => e.department).filter(Boolean))].sort();
-  const desigs = [...new Set(employees.map(e => e.designation).filter(Boolean))].sort();
+  const deptList = [...new Set(
+    employees.map(e => (e.department || '').trim())
+             .filter(d => d.length > 0)
+  )].sort((a, b) => a.localeCompare(b));
 
-  const deptSelect = document.getElementById('filterDept');
+  const desigList = [...new Set(
+    employees.map(e => (e.designation || '').trim())
+             .filter(d => d.length > 0)
+  )].sort((a, b) => a.localeCompare(b));
+
+  const deptIds = [
+    'filterDeptDashboard',
+    'filterDeptMaster',
+    'filterDeptSalary',
+    'filterDeptDepartment',
+    'filterDeptReports'
+  ];
+
+  deptIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = '<option value="">All Departments</option>';
+      deptList.forEach(d => el.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
+    }
+  });
+
   const desigSelect = document.getElementById('filterDesig');
-
-  if (deptSelect) {
-    deptSelect.innerHTML = '<option value="">All Departments</option>';
-    depts.forEach(d => deptSelect.innerHTML += `<option value="${d}">${d}</option>`);
-  }
-
   if (desigSelect) {
     desigSelect.innerHTML = '<option value="">All Designations</option>';
-    desigs.forEach(d => desigSelect.innerHTML += `<option value="${d}">${d}</option>`);
+    desigList.forEach(d => desigSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
   }
+
+  console.log("✅ All department dropdowns populated:", deptList);
 }
 
+
+
 function applyFilters() {
-  const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
-  const dept = document.getElementById('filterDept')?.value || '';
-  const desig = document.getElementById('filterDesig')?.value || '';
-  const gender = document.getElementById('filterGender')?.value || '';
-  const empType = document.getElementById('filterEmpType')?.value || '';
+  let search = '';
+  if (activeTab === 'dashboard') {
+    search = document.getElementById('searchInputDashboard')?.value || '';
+  } else if (activeTab === 'master') {
+    search = document.getElementById('searchInputMaster')?.value || '';
+  } else if (activeTab === 'salary') {
+    search = document.getElementById('searchInputSalary')?.value || '';
+  } else if (activeTab === 'department') {
+    search = document.getElementById('searchInputDepartment')?.value || '';
+  } else if (activeTab === 'reports') {
+    search = document.getElementById('searchInputReports')?.value || '';
+  }
+  search = search.toLowerCase();
+
+  let dept = '';
+  if (activeTab === 'master') {
+    dept = document.getElementById('filterDeptMaster')?.value || '';
+  } else if (activeTab === 'dashboard') {
+    dept = document.getElementById('filterDeptDashboard')?.value || '';
+  } else if (activeTab === 'salary') {
+    dept = document.getElementById('filterDeptSalary')?.value || '';
+  } else if (activeTab === 'department') {
+    dept = document.getElementById('filterDeptDepartment')?.value || '';
+  } else if (activeTab === 'reports') {
+    dept = document.getElementById('filterDeptReports')?.value || '';
+  }
+  dept = dept.toLowerCase();
+
+  const desig = document.getElementById('filterDesig')?.value.toLowerCase() || '';
+  const gender = document.getElementById('filterGender')?.value.toLowerCase() || '';
+  const empType = document.getElementById('filterEmpType')?.value.toLowerCase() || '';
 
   filteredEmployees = employees.filter(emp => {
     const n = (emp.name || '').toLowerCase();
     const c = (emp.empCode || '').toLowerCase();
     const d = (emp.department || '').toLowerCase();
     const g = (emp.designation || '').toLowerCase();
+    const t = (emp.type || '').toLowerCase();
+    const gen = (emp.gender || '').toLowerCase();
 
     const matchSearch = !search || n.includes(search) || c.includes(search) || d.includes(search) || g.includes(search);
-    const matchDept = !dept || emp.department === dept;
-    const matchDesig = !desig || emp.designation === desig;
-    const matchGender = !gender || emp.gender === gender;
-    const matchEmpType = !empType || emp.type === empType;
+    const matchDept = !dept || d === dept;
+    const matchDesig = !desig || g === desig;
+    const matchGender = !gender || gen === gender;
+    const matchEmpType = !empType || t === empType;
 
     return matchSearch && matchDept && matchDesig && matchGender && matchEmpType;
   });
@@ -98,53 +166,153 @@ function applyFilters() {
     renderMasterTable();
   } else if (activeTab === 'salary') {
     renderSalaryTableFromSheet(filteredEmployees);
+  } else if (activeTab === 'dashboard') {
+    const table = window.dashboardTable || [];
+    const filteredTable = table.filter(row => {
+      const d = (row.department || '').toLowerCase();
+      const matchSearch = !search || d.includes(search);
+      const matchDept = !dept || d === dept;
+      const matchGender = !gender || (gender === 'male' ? row.male > 0 : row.female > 0);
+      const matchEmpType = !empType || row[empType] > 0;
+      return matchSearch && matchDept && matchGender && matchEmpType;
+    });
+
+    const filteredSummary = {
+      male: filteredTable.reduce((sum, r) => sum + (r.male || 0), 0),
+      female: filteredTable.reduce((sum, r) => sum + (r.female || 0), 0),
+      staff: filteredTable.reduce((sum, r) => sum + (r.staff || 0), 0),
+      worker: filteredTable.reduce((sum, r) => sum + (r.worker || 0), 0),
+      contract: filteredTable.reduce((sum, r) => sum + (r.contract || 0), 0)
+    };
+
+    renderDashboardTable(filteredTable);
+    renderDashboardCharts(filteredSummary, filteredTable);
+  } else if (activeTab === 'department') {
+    const table = window.departmentTable || [];
+    const filteredTable = table.filter(row => {
+      const d = (row.department || '').toLowerCase();
+      const matchSearch = !search || d.includes(search);
+      const matchDept = !dept || d === dept;
+      const matchGender = !gender || (gender === 'male' ? row.male > 0 : row.female > 0);
+      const matchEmpType = !empType || row[empType] > 0;
+      return matchSearch && matchDept && matchGender && matchEmpType;
+    });
+
+    renderDepartmentAnalysisTable(filteredTable);
+    renderDeptCostCharts(filteredTable);
+  } else if (activeTab === 'reports') {
+    const joiners = window.hrReports?.joiners || [];
+    const resigned = window.hrReports?.resigned || [];
+    const missing = window.hrReports?.missing || [];
+
+    const filteredJoiners = joiners.filter(row => {
+      const d = (row["Department"] || '').toLowerCase();
+      const g = (row["Designation"] || '').toLowerCase();
+      const n = (row["Name"] || '').toLowerCase();
+      const matchDept = !dept || d === dept;
+      const matchDesig = !desig || g === desig;
+      const matchSearch = !search || n.includes(search);
+      return matchDept && matchDesig && matchSearch;
+    });
+
+    const filteredResigned = resigned.filter(row => {
+      const d = (row["Department"] || '').toLowerCase();
+      const g = (row["Designation"] || '').toLowerCase();
+      const n = (row["Name"] || '').toLowerCase();
+      const matchDept = !dept || d === dept;
+      const matchDesig = !desig || g === desig;
+      const matchSearch = !search || n.includes(search);
+      return matchDept && matchDesig && matchSearch;
+    });
+
+    const filteredMissing = missing.filter(row => {
+      const d = (row["Department"] || '').toLowerCase();
+      const n = (row["Name"] || '').toLowerCase();
+      const matchDept = !dept || d === dept;
+      const matchSearch = !search || n.includes(search);
+      return matchDept && matchSearch;
+    });
+
+    renderJoinersTable(filteredJoiners);
+    renderResignedTable(filteredResigned);
+    renderMissingDocsTable(filteredMissing);
   }
-  else if (activeTab === 'dashboard') {
-  const table = window.dashboardTable || [];
-  const dept = document.getElementById('filterDept')?.value || '';
-  const gender = document.getElementById('filterGender')?.value || '';
-  const empType = document.getElementById('filterEmpType')?.value || '';
-
-  const filteredTable = table.filter(row => {
-    const matchDept = !dept || (row.department || '').toLowerCase() === dept.toLowerCase();
-    const matchGender = !gender || (gender === 'Male' ? row.male > 0 : row.female > 0);
-    const matchEmpType = !empType || row[empType.toLowerCase()] > 0;
-    return matchDept && matchGender && matchEmpType;
-  });
-
-  const filteredSummary = {
-    male: filteredTable.reduce((sum, r) => sum + (r.male || 0), 0),
-    female: filteredTable.reduce((sum, r) => sum + (r.female || 0), 0),
-    staff: filteredTable.reduce((sum, r) => sum + (r.staff || 0), 0),
-    worker: filteredTable.reduce((sum, r) => sum + (r.worker || 0), 0),
-    contract: filteredTable.reduce((sum, r) => sum + (r.contract || 0), 0)
-  };
-
-  renderDashboardTable(filteredTable);
-  renderDashboardCharts(filteredSummary, filteredTable);
 }
 
-}
 
 function clearFilters() {
-  const ids = ['searchInput', 'filterDept', 'filterDesig', 'filterGender', 'filterEmpType'];
+  const ids = [
+    'searchInputDashboard',
+    'searchInputMaster',
+    'searchInputSalary',
+    'searchInputDepartment',
+    'searchInputReports',
+    'filterDeptMaster',
+    'filterDeptDashboard',
+    'filterDeptSalary',
+    'filterDeptDepartment',
+    'filterDeptReports',
+    'filterDesig',
+    'filterGender',
+    'filterEmpType'
+  ];
+
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+
   applyFilters();
+}
+
+
+function populateHRReportFilters() {
+  const joiners = window.hrReports?.joiners || [];
+  const resigned = window.hrReports?.resigned || [];
+
+  const allRows = [...joiners, ...resigned];
+
+  const deptList = [...new Set(allRows.map(r => (r["Department"] || '').trim()).filter(Boolean))].sort();
+  const desigList = [...new Set(allRows.map(r => (r["Designation"] || '').trim()).filter(Boolean))].sort();
+
+  const deptSelect = document.getElementById('filterDeptReports');
+  if (deptSelect) {
+    deptSelect.innerHTML = '<option value="">All Departments</option>';
+    deptList.forEach(d => deptSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
+  }
+
+  const desigSelect = document.getElementById('filterDesig');
+  if (desigSelect) {
+    desigSelect.innerHTML = '<option value="">All Designations</option>';
+    desigList.forEach(d => desigSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
+  }
+
+  console.log("✅ HR Reports filters populated:", deptList, desigList);
 }
 
 // ============================
 // Tabs
 // ============================
 function switchTab(tab) {
+  // ✅ Destroy charts when leaving dashboard
   if (activeTab === 'dashboard') {
-    if (window.genderChart) window.genderChart.destroy();
-    if (window.empTypeChart) window.empTypeChart.destroy();
-    if (window.deptHeadcountChart) window.deptHeadcountChart.destroy();
-    if (window.avgSalaryChart) window.avgSalaryChart.destroy();
-  } 
+    setTimeout(() => {
+      if (window.genderChart) window.genderChart.destroy();
+      if (window.empTypeChart) window.empTypeChart.destroy();
+      if (window.deptHeadcountChart) window.deptHeadcountChart.destroy();
+      if (window.avgSalaryChart) window.avgSalaryChart.destroy();
+    }, 50);
+  }
+
+  // ✅ Destroy charts when leaving department
+  if (activeTab === 'department') {
+    setTimeout(() => {
+      if (window.headcountChart) window.headcountChart.destroy();
+      if (window.costChart) window.costChart.destroy();
+    }, 50);
+  }
+
+  // Update active tab
   activeTab = tab;
 
   const tabs = document.querySelectorAll('.tab');
@@ -153,11 +321,11 @@ function switchTab(tab) {
   tabs.forEach(t => t.classList.remove('active'));
   views.forEach(v => v.classList.remove('active'));
 
-  
   const tabMap = { dashboard: 0, master: 1, salary: 2, department: 3, reports: 4 };
   tabs[tabMap[tab]].classList.add('active');
   document.getElementById(`${tab}View`).classList.add('active');
 
+  // ✅ Load data depending on tab
   if (tab === 'master') {
     loadEmployeeMasterFromSheet();
   } else if (tab === 'salary') {
@@ -165,14 +333,12 @@ function switchTab(tab) {
   } else if (tab === 'department') {
     loadDepartmentAnalysisFromSheet();
   } else if (tab === 'dashboard') {
-  loadDashboardFromSheet();
+    loadDashboardFromSheet();
+  } else if (tab === 'reports') {
+    loadHRReportsFromSheet();
+  }
 }
 
-  else if (tab === 'reports') {
-  loadHRReportsFromSheet();
-}
-
-}
 
 // ============================
 // Sorting
@@ -312,29 +478,66 @@ function renderDepartmentAnalysisTable(data) {
 function renderDeptCostCharts(data) {
   const headcountCanvas = document.getElementById('deptHeadcountChart2');
   const costCanvas = document.getElementById('deptCostChart');
-
   if (!headcountCanvas || !costCanvas) return;
 
   const deptMap = {};
-
   data.forEach(row => {
     const dept = row.department || 'Unknown';
     if (!deptMap[dept]) {
       deptMap[dept] = { headcount: 0, cost: 0 };
     }
-    deptMap[dept].headcount += parseInt(row.headcount) || 0;
-    deptMap[dept].cost += parseInt(row.totalCost) || 0;
+    deptMap[dept].headcount += toNumber(row.headcount);
+    deptMap[dept].cost += toNumber(row.totalCost);
   });
 
-  const labels = Object.keys(deptMap);
-  const headcounts = labels.map(d => deptMap[d].headcount);
-  const costs = labels.map(d => deptMap[d].cost);
+  const sorted = Object.entries(deptMap).sort((a, b) => b[1].headcount - a[1].headcount);
+  const labels = sorted.map(([dept]) => dept);
+  const headcounts = sorted.map(([_, val]) => val.headcount);
+  const costs = sorted.map(([_, val]) => val.cost);
 
-  // Destroy previous charts if they exist
-  if (window.headcountChart) window.headcountChart.destroy();
-  if (window.costChart) window.costChart.destroy();
+  const commonOptions = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: {
+      padding: { left: 20, right: 30, top: 10, bottom: 10 }
+    },
+    plugins: {
+      legend: { display: false },
+      datalabels: {
+        anchor: 'end',
+        align: 'right',
+        font: { size: 12 },
+        color: '#333',
+        clamp: true,
+        formatter: value => `${value}`
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: {
+          font: { size: 12 },
+          callback: value => `₹${formatMoney(value)}`
+        },
+        grid: {
+          color: '#eee',
+          drawBorder: false
+        }
+      },
+      y: {
+        ticks: {
+          font: { size: 12 },
+          padding: 8
+        },
+        grid: {
+          display: false
+        }
+      }
+    }
+  };
 
-  // Headcount Chart
+  // ✅ Headcount Chart
   window.headcountChart = new Chart(headcountCanvas.getContext('2d'), {
     type: 'bar',
     data: {
@@ -342,31 +545,25 @@ function renderDeptCostCharts(data) {
       datasets: [{
         label: 'Headcount',
         data: headcounts,
-        backgroundColor: '#007bff'
+        backgroundColor: '#007bff',
+        borderRadius: 4,
+        barThickness: 18
       }]
     },
     options: {
-      indexAxis: 'y',
-      responsive: true,
+      ...commonOptions,
       plugins: {
-        legend: { display: false },
-        title: { display: false }
-      },
-      scales: {
-  x: { beginAtZero: true },
-  y: {
-    ticks: {
-      autoSkip: true,
-      maxTicksLimit: 12,
-      font: { size: 12 }
-    }
-  }
-}
-
-    }
+        ...commonOptions.plugins,
+        datalabels: {
+          ...commonOptions.plugins.datalabels,
+          formatter: value => `${value}`
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
   });
 
-  // Cost Chart
+  // ✅ Cost Chart
   window.costChart = new Chart(costCanvas.getContext('2d'), {
     type: 'bar',
     data: {
@@ -374,35 +571,25 @@ function renderDeptCostCharts(data) {
       datasets: [{
         label: 'Total Cost',
         data: costs,
-        backgroundColor: '#dc3545'
+        backgroundColor: '#dc3545',
+        borderRadius: 4,
+        barThickness: 18
       }]
     },
     options: {
-      indexAxis: 'y',
-      responsive: true,
+      ...commonOptions,
       plugins: {
-        legend: { display: false },
-        title: { display: false }
-      },
-      scales: {
-  x: { beginAtZero: true },
-  y: {
-    ticks: {
-      autoSkip: true,
-      maxTicksLimit: 12,
-      font: { size: 12 }
-    }
-  }
-}
-
-    }
+        ...commonOptions.plugins,
+        datalabels: {
+          ...commonOptions.plugins.datalabels,
+          formatter: value => `₹${formatMoney(value)}`
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
   });
 }
 
-
-// ============================
-// Dashboard metrics + Dept summary
-// ============================
 
 
 // ============================
@@ -465,7 +652,13 @@ function safeMoney(val) {
   const n = toNumber(val);
   return isNaN(n) ? '0' : formatMoney(n);
 }
-
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const date = new Date(dateStr);
+  if (isNaN(date)) return dateStr;
+  const options = { day: '2-digit', month: 'short', year: 'numeric' };
+  return date.toLocaleDateString('en-GB', options).replace(/ /g, ', ');
+}
 // ============================
 // Init
 // ============================
@@ -481,12 +674,20 @@ function loadHRReportsFromSheet() {
   fetch("https://script.google.com/macros/s/AKfycbznmvRK3a5C4jh2iZblMMXgvRXNtIxf5l-8KhH2loeQbaMcRlKF85KD-zapxXiypZh6/exec")
     .then(res => res.json())
     .then(data => {
-      renderJoinersTable(data.joiners);
-      renderResignedTable(data.resigned);
-      renderMissingDocsTable(data.missing);
+      window.hrReports = {
+        joiners: data.joiners || [],
+        resigned: data.resigned || [],
+        missing: data.missing || []
+      };
+
+      populateHRReportFilters(); // ✅ Add this line
+      applyFilters();            // ✅ Trigger filter logic
     })
     .catch(err => console.error("Error loading HR reports:", err));
 }
+
+
+
 
 // ✅ New Joiners Table
 function renderJoinersTable(data) {
@@ -500,7 +701,8 @@ function renderJoinersTable(data) {
         <td>${row["Name"] || '-'}</td>
         <td>${row["Department"] || '-'}</td>
         <td>${row["Designation"] || '-'}</td>
-        <td>${row["Joining Date"] || '-'}</td>
+        <td>${formatDate(row["Joining Date"])}</td>
+
         <td>₹${safeMoney(row["Gross Salary"])}</td>
       </tr>
     `;
@@ -519,8 +721,9 @@ function renderResignedTable(data) {
         <td>${row["Name"] || '-'}</td>
         <td>${row["Department"] || '-'}</td>
         <td>${row["Designation"] || '-'}</td>
-        <td>${row["Joining Date"] || '-'}</td>
-        <td>${row["Resign Date"] || '-'}</td>
+        <td>${formatDate(row["Joining Date"])}</td>
+      <td>${formatDate(row["Resign Date"])}</td>
+
         <td>${row["Tenure(Months)"] || '-'}</td>
       </tr>
     `;
@@ -555,6 +758,16 @@ function loadDashboardFromSheet() {
       window.dashboardTable = data.table;
       window.dashboardSummary = data.summary;
 
+      // ✅ Populate filters from dashboardTable
+const deptList = [...new Set(data.table.map(row => row.department).filter(Boolean))].sort();
+const deptSelect = document.getElementById('filterDeptDashboard');
+if (deptSelect) {
+  deptSelect.innerHTML = '<option value="">All Departments</option>';
+  deptList.forEach(d => deptSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
+}
+
+
+
       renderDashboardCards(data.summary);
 
       setTimeout(() => {
@@ -583,21 +796,9 @@ function renderDashboardCards(summary) {
 }
 
 function renderDashboardCharts(summary, table) {
-  console.log("Chart summary:", summary);
-console.log("Chart table:", table);
+  if (!summary || !Array.isArray(table)) return; // ✅ guard
 
-
-
-console.log("Staff:", summary.staff);
-console.log("Worker:", summary.worker);
-console.log("Contract:", summary.contract);
-console.log("Table:", table);
-
-  // ✅ Gender Distribution
-  if (window.genderChart && typeof window.genderChart.destroy === 'function') {
-  window.genderChart.destroy();
-}
-
+  // Gender Distribution
   window.genderChart = new Chart(document.getElementById('genderChart'), {
     type: 'pie',
     data: {
@@ -616,11 +817,7 @@ console.log("Table:", table);
     }
   });
 
-  // ✅ Employee Type Breakdown
-  if (window.empTypeChart && typeof window.empTypeChart.destroy === 'function') {
-  window.empTypeChart.destroy();
-}
-
+  // Employee Type Breakdown
   window.empTypeChart = new Chart(document.getElementById('empTypeChart'), {
     type: 'pie',
     data: {
@@ -639,77 +836,111 @@ console.log("Table:", table);
     }
   });
 
-  // ✅ Department Headcount
-  const deptLabels = table.map(row => row.department);
-  const deptCounts = table.map(row => row.headcount);
-  if (window.deptHeadcountChart && typeof window.deptHeadcountChart.destroy === 'function') {
-  window.deptHeadcountChart.destroy();
+  // Department Headcount
+  const sortedHeadcount = [...table].sort((a, b) => b.headcount - a.headcount);
+const deptLabels = sortedHeadcount.map(row => row.department);
+const deptCounts = sortedHeadcount.map(row => row.headcount);
+
+window.deptHeadcountChart = new Chart(document.getElementById('deptHeadcountChart'), {
+  type: 'bar',
+  data: {
+    labels: deptLabels,
+    datasets: [{
+      label: 'Headcount',
+      data: deptCounts,
+      backgroundColor: '#007bff',
+      borderRadius: 4,
+      barThickness: 18
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      datalabels: {
+  anchor: 'end',
+  align: 'right',
+  formatter: value => `₹${formatMoney(value)}`, // or `${value}` for headcount
+  font: { size: 12 },
+  color: '#333'
 }
 
-  window.deptHeadcountChart = new Chart(document.getElementById('deptHeadcountChart'), {
-    type: 'bar',
-    data: {
-      labels: deptLabels,
-      datasets: [{
-        label: 'Headcount',
-        data: deptCounts,
-        backgroundColor: '#17a2b8'
-      }]
     },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      plugins: {
-        legend: { display: false },
-        title: { display: false }
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: { stepSize: 10, font: { size: 12 } },
+        grid: { color: '#eee' }
       },
-      scales: {
-        x: { beginAtZero: true },
-        y: { ticks: { autoSkip: false } }
+      y: {
+        ticks: { autoSkip: true, maxTicksLimit: 12, font: { size: 12 } },
+        grid: { display: false }
       }
     }
-  });
+  }
+});
 
-  // ✅ Average Salary by Department
-  const avgSalaryLabels = table.map(row => row.department);
-  const avgSalaries = table.map(row => toNumber(row.avgSalary));
-if (window.avgSalaryChart && typeof window.avgSalaryChart.destroy === 'function') {
-  window.avgSalaryChart.destroy();
-}
+  // Average Salary by Department
+  const sortedSalary = [...table].sort((a, b) => toNumber(b.avgSalary) - toNumber(a.avgSalary));
+const avgSalaryLabels = sortedSalary.map(row => row.department);
+const avgSalaries = sortedSalary.map(row => toNumber(row.avgSalary));
 
-  window.avgSalaryChart = new Chart(document.getElementById('avgSalaryChart'), {
-    type: 'bar',
-    data: {
-      labels: avgSalaryLabels,
-      datasets: [{
-        label: 'Avg Salary',
-        data: avgSalaries,
-        backgroundColor: '#ffc107'
-      }]
+window.avgSalaryChart = new Chart(document.getElementById('avgSalaryChart'), {
+  type: 'bar',
+  data: {
+    labels: avgSalaryLabels,
+    datasets: [{
+      label: 'Avg Salary',
+      data: avgSalaries,
+      backgroundColor: '#ffc107',
+      borderRadius: 4,
+      barThickness: 18
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      title: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ₹${formatMoney(ctx.raw)}`
+        }
+      }
     },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      plugins: {
-        legend: { display: false },
-        title: { display: false }
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 10000,
+          font: { size: 12 },
+          callback: value => `₹${formatMoney(value)}`
+        },
+        grid: { color: '#eee' }
       },
-      scales: {
-        x: { beginAtZero: true },
-        y: { ticks: { autoSkip: false } }
+      y: {
+        ticks: {
+          autoSkip: true,
+          maxTicksLimit: 12,
+          font: { size: 12 }
+        },
+        grid: { display: false }
       }
     }
-  });
+  }
+});
 }
+
 
 // ✅ Render Department Summary Table
 function renderDashboardTable(table) {
   const tbody = document.getElementById('deptSummaryTable');
   if (!tbody) return;
-  tbody.innerHTML = '';
 
+  let html = '';
   table.forEach(row => {
-    tbody.innerHTML += `
+    html += `
       <tr>
         <td>${row.department || '-'}</td>
         <td>${row.headcount || 0}</td>
@@ -720,5 +951,7 @@ function renderDashboardTable(table) {
       </tr>
     `;
   });
+  tbody.innerHTML = html; // ✅ single DOM update
 }
+
 

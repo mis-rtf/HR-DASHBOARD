@@ -256,7 +256,7 @@ body {
 }
 
 .content {
-    padding: var(--space-24);
+  padding: 0 var(--space-24) var(--space-24);
 }
 
 .metrics-grid {
@@ -458,4 +458,23 @@ canvas {
   width: 200px !important;
   height: 200px !important;
   margin: 0 auto;
+}
+
+.chart-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.header {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin-top: 0;
+  padding-top: 0;
 }

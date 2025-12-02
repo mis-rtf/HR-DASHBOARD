@@ -6,6 +6,9 @@
     <title>HR Dashboard &amp; Analytics Tool</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+    
 </head>
 <body>
     <div class="app-container">
@@ -20,44 +23,23 @@
             <button class="tab" onclick="switchTab('department')">🏢 Department Analysis</button>
             <button class="tab" onclick="switchTab('reports')">📄 HR Reports</button>
         </div>
-        <div class="filters">
-            <div class="filter-group">
-                <label class="filter-label">Search</label>
-                <input type="text" id="searchInput" class="filter-input" placeholder="Search employees..." oninput="applyFilters()">
+        <div id="dashboardView" class="view active">
+            <div class="filters" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+                <div class="filter-group">
+                <label class="filter-label">Search Department</label>
+            <input type="text" id="searchInputDashboard" class="filter-input" placeholder="Search department..." oninput="applyFilters()">
             </div>
-            <div class="filter-group">
-                <label class="filter-label">Department</label>
-                <select id="filterDept" class="filter-input" onchange="applyFilters()">
-                    <option value="">All Departments</option>
-                </select>
-            </div>
-            <div class="filter-group">
-                <label class="filter-label">Designation</label>
-                <select id="filterDesig" class="filter-input" onchange="applyFilters()">
-                    <option value="">All Designations</option>
-                </select>
-            </div>
-            <div class="filter-group">
-                <label class="filter-label">Gender</label>
-                <select id="filterGender" class="filter-input" onchange="applyFilters()">
-                    <option value="">All</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                </select>
-            </div>
-            <div class="filter-group">
-                <label class="filter-label">Employee Type</label>
-                <select id="filterEmpType" class="filter-input" onchange="applyFilters()">
-                    <option value="">All Types</option>
-                    <option value="Staff">Staff</option>
-                    <option value="Worker">Worker</option>
-                    <option value="Contract">Contract</option>
-                </select>
+             <div class="filter-group">
+             <label class="filter-label">Department</label>
+             <select id="filterDeptDashboard" class="filter-input" onchange="applyFilters()">
+
+                <option value="">All Departments</option>
+            </select>
             </div>
             <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
             <button class="btn btn-primary" onclick="exportToCSV()" style="margin-left: auto;">📥 Export to CSV</button>
-        </div>
-        <div id="dashboardView" class="view active">
+        </div> 
+
             <div class="content">
                 <div class="metrics-grid">
                     <div class="metric-card">
@@ -132,6 +114,44 @@
         </div>
 
         <div id="masterView" class="view">
+            <div class="filters" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+                <div class="filter-group">
+                    <label class="filter-label">Search</label>
+                    <input type="text" id="searchInputMaster" class="filter-input" placeholder="Search employees..." oninput="applyFilters()">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Department</label>
+                    <select id="filterDeptMaster" class="filter-input" onchange="applyFilters()">
+                    <option value="">All Departments</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Designation</label>
+                    <select id="filterDesig" class="filter-input" onchange="applyFilters()">
+                    <option value="">All Designations</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Gender</label>
+                    <select id="filterGender" class="filter-input" onchange="applyFilters()">
+                    <option value="">All</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Employee Type</label>
+                    <select id="filterEmpType" class="filter-input" onchange="applyFilters()">
+                    <option value="">All Types</option>
+                    <option value="Staff">Staff</option>
+                    <option value="Worker">Worker</option>
+                    <option value="Contract">Contract</option>
+                    </select>
+                </div>
+                <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+            <button class="btn btn-primary" onclick="exportToCSV()" style="margin-left: auto;">📥 Export to CSV</button>
+                </div>
+
             <div class="content">
                 <h2 class="section-title">Employee Master</h2>
                 <div class="table-container">
@@ -162,6 +182,22 @@
         </div>
 
         <div id="salaryView" class="view">
+        <div class="filters" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+
+            <div class="filter-group">
+                <label class="filter-label">Search</label>
+                <input type="text" id="searchInputSalary" class="filter-input" placeholder="Search employees..." oninput="applyFilters()">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Department</label>
+                <select id="filterDeptSalary" class="filter-input" onchange="applyFilters()">
+                <option value="">All Departments</option>
+                </select>
+            </div>
+            <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+            <button class="btn btn-primary" onclick="exportToCSV()" style="margin-left: auto;">📥 Export to CSV</button>
+            </div>
+
             <div class="content">
                 <h2 class="section-title">Salary &amp; Deductions</h2>
                 <div class="table-container">
@@ -191,6 +227,22 @@
             </div>
         </div>
         <div id="departmentView" class="view">
+            <div class="filters" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+
+  <div class="filter-group">
+    <label class="filter-label">Search Department</label>
+    <input type="text" id="searchInputDepartment" class="filter-input" placeholder="Search department..." oninput="applyFilters()">
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">Department</label>
+    <select id="filterDeptDepartment" class="filter-input" onchange="applyFilters()">
+      <option value="">All Departments</option>
+    </select>
+  </div>
+  <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+            <button class="btn btn-primary" onclick="exportToCSV()" style="margin-left: auto;">📥 Export to CSV</button>
+</div>
+
             <div class="content">
                 <h2 class="section-title">Department Analysis</h2>
                 <div class="charts-grid">
@@ -227,6 +279,28 @@
             </div>
         </div>
         <div id="reportsView" class="view">
+            <div class="filters" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+
+  <div class="filter-group">
+    <label class="filter-label">Search</label>
+    <input type="text" id="searchInputReports" class="filter-input" placeholder="Search employees..." oninput="applyFilters()">
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">Department</label>
+    <select id="filterDeptReports" class="filter-input" onchange="applyFilters()">
+      <option value="">All Departments</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">Designation</label>
+    <select id="filterDesig" class="filter-input" onchange="applyFilters()">
+      <option value="">All Designations</option>
+    </select>
+  </div>
+  <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+            <button class="btn btn-primary" onclick="exportToCSV()" style="margin-left: auto;">📥 Export to CSV</button>
+</div>
+
             <div class="content">
                 <h2 class="section-title">HR Reports</h2>    
                 <div class="chart-container" style="margin-bottom: var(--space-24);">
