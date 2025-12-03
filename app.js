@@ -75,16 +75,22 @@ function loadDepartmentAnalysisFromSheet() {
 // Filters
 // ============================
 function populateFilters() {
-  const deptList = [...new Set(
-    employees.map(e => (e.department || '').trim())
-             .filter(d => d.length > 0)
-  )].sort((a, b) => a.localeCompare(b));
+  let deptList = [];
+  let desigList = [];
 
-  const desigList = [...new Set(
-    employees.map(e => (e.designation || '').trim())
-             .filter(d => d.length > 0)
-  )].sort((a, b) => a.localeCompare(b));
+  if (activeTab === 'reports') {
+    const joiners = window.hrReports?.joiners || [];
+    const resigned = window.hrReports?.resigned || [];
+    const allRows = [...joiners, ...resigned];
 
+    deptList = [...new Set(allRows.map(r => (r["Department"] || '').trim()).filter(Boolean))].sort();
+    desigList = [...new Set(allRows.map(r => (r["Designation"] || '').trim()).filter(Boolean))].sort();
+  } else {
+    deptList = [...new Set(employees.map(e => (e.department || '').trim()).filter(Boolean))].sort();
+    desigList = [...new Set(employees.map(e => (e.designation || '').trim()).filter(Boolean))].sort();
+  }
+
+  // ✅ Department dropdowns
   const deptIds = [
     'filterDeptDashboard',
     'filterDeptMaster',
@@ -92,7 +98,6 @@ function populateFilters() {
     'filterDeptDepartment',
     'filterDeptReports'
   ];
-
   deptIds.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -101,13 +106,14 @@ function populateFilters() {
     }
   });
 
+  // ✅ Designation dropdown (shared ID)
   const desigSelect = document.getElementById('filterDesig');
   if (desigSelect) {
     desigSelect.innerHTML = '<option value="">All Designations</option>';
     desigList.forEach(d => desigSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
   }
 
-  console.log("✅ All department dropdowns populated:", deptList);
+  console.log("✅ Filters populated:", deptList, desigList);
 }
 
 
@@ -241,17 +247,17 @@ function applyFilters() {
 
 
 function clearFilters() {
+  const tabPrefix = {
+    dashboard: 'Dashboard',
+    master: 'Master',
+    salary: 'Salary',
+    department: 'Department',
+    reports: 'Reports'
+  }[activeTab];
+
   const ids = [
-    'searchInputDashboard',
-    'searchInputMaster',
-    'searchInputSalary',
-    'searchInputDepartment',
-    'searchInputReports',
-    'filterDeptMaster',
-    'filterDeptDashboard',
-    'filterDeptSalary',
-    'filterDeptDepartment',
-    'filterDeptReports',
+    `searchInput${tabPrefix}`,
+    `filterDept${tabPrefix}`,
     'filterDesig',
     'filterGender',
     'filterEmpType'
@@ -264,6 +270,7 @@ function clearFilters() {
 
   applyFilters();
 }
+
 
 
 function populateHRReportFilters() {
@@ -597,12 +604,16 @@ function renderDeptCostCharts(data) {
 // ============================
 function exportToCSV() {
   let rows = [];
+  let fileName = 'export.csv';
+
   if (activeTab === 'master') {
     rows = filteredEmployees.map(e => ({
       'Emp Code': e.empCode, 'Name': e.name, 'Gender': e.gender, 'Department': e.department,
       'Designation': e.designation, 'Type': e.type, 'Gross': e.gross, 'Joining Date': e.joiningDate,
       'PAN': e.pan, 'Aadhar': e.aadhar, 'UAN': e.uan, 'ESIC': e.esic, 'Bank': e.bank
     }));
+    fileName = 'employee_master.csv';
+
   } else if (activeTab === 'salary') {
     rows = filteredEmployees.map(e => ({
       'Emp Code': e.empCode, 'Name': e.name, 'Department': e.department,
@@ -610,9 +621,60 @@ function exportToCSV() {
       'PF (Emp)': e.pfEmp, 'PF (Emplr)': e.pfEmplr, 'ESI (Emp)': e.esiEmp, 'ESI (Emplr)': e.esiEmplr,
       'Net Salary': e.netSalary, 'CTC': e.ctc
     }));
-  } else {
-    alert('CSV export is available for Employee Master and Salary tabs.');
-    return;
+    fileName = 'salary_deductions.csv';
+
+  } else if (activeTab === 'reports') {
+    const joiners = window.hrReports?.joiners || [];
+    const resigned = window.hrReports?.resigned || [];
+    const missing = window.hrReports?.missing || [];
+
+    rows = [
+      ...joiners.map(r => ({
+        'Emp Code': r["Emp Code"], 'Name': r["Name"], 'Department': r["Department"],
+        'Designation': r["Designation"], 'Joining Date': r["Joining Date"], 'Gross Salary': r["Gross Salary"]
+      })),
+      ...resigned.map(r => ({
+        'Emp Code': r["Emp Code"], 'Name': r["Name"], 'Department': r["Department"],
+        'Designation': r["Designation"], 'Joining Date': r["Joining Date"],
+        'Resign Date': r["Resign Date"], 'Tenure (Months)': r["Tenure(Months)"]
+      })),
+      ...missing.map(r => ({
+        'Emp Code': r["Emp Code"], 'Name': r["Name"], 'Department': r["Department"],
+        'Missing Documents': r["Missing Documents"]
+      }))
+    ];
+    fileName = 'hr_reports.csv';
+
+  } else if (activeTab === 'dashboard') {
+    const table = window.dashboardTable || [];
+    rows = table.map(row => ({
+      'Department': row.department,
+      'Headcount': row.headcount,
+      'Male': row.male,
+      'Female': row.female,
+      'Staff': row.staff,
+      'Worker': row.worker,
+      'Contract': row.contract,
+      'Avg Salary': row.avgSalary,
+      'Total Cost': row.totalCost
+    }));
+    fileName = 'dashboard_summary.csv';
+
+  } else if (activeTab === 'department') {
+    const table = window.departmentTable || [];
+    rows = table.map(row => ({
+      'Department': row.department,
+      'Sub Department': row.subDepartment,
+      'Headcount': row.headcount,
+      'Male': row.male,
+      'Female': row.female,
+      'Staff': row.staff,
+      'Worker': row.worker,
+      'Contract': row.contract,
+      'Avg Salary': row.avgSalary,
+      'Total Cost': row.totalCost
+    }));
+    fileName = 'department_analysis.csv';
   }
 
   if (!rows.length) {
@@ -629,14 +691,12 @@ function exportToCSV() {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  const fileName =
-    activeTab === 'master' ? 'employee_master.csv' :
-    activeTab === 'salary' ? 'salary_deductions.csv' : 'export.csv';
   link.setAttribute('href', url);
   link.setAttribute('download', fileName);
   link.click();
   URL.revokeObjectURL(url);
 }
+
 
 // ============================
 // Utilities
@@ -671,6 +731,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // HR Reports: Load from Sheet
 // ============================
 function loadHRReportsFromSheet() {
+  document.getElementById('reportsLoading').style.display = 'flex'; // ✅ Show loading
+
   fetch("https://script.google.com/macros/s/AKfycbznmvRK3a5C4jh2iZblMMXgvRXNtIxf5l-8KhH2loeQbaMcRlKF85KD-zapxXiypZh6/exec")
     .then(res => res.json())
     .then(data => {
@@ -680,11 +742,15 @@ function loadHRReportsFromSheet() {
         missing: data.missing || []
       };
 
-      populateHRReportFilters(); // ✅ Add this line
-      applyFilters();            // ✅ Trigger filter logic
+      populateHRReportFilters();
+      applyFilters();
     })
-    .catch(err => console.error("Error loading HR reports:", err));
+    .catch(err => console.error("Error loading HR reports:", err))
+    .finally(() => {
+      document.getElementById('reportsLoading').style.display = 'none'; // ✅ Hide loading
+    });
 }
+
 
 
 
@@ -759,12 +825,12 @@ function loadDashboardFromSheet() {
       window.dashboardSummary = data.summary;
 
       // ✅ Populate filters from dashboardTable
-const deptList = [...new Set(data.table.map(row => row.department).filter(Boolean))].sort();
-const deptSelect = document.getElementById('filterDeptDashboard');
-if (deptSelect) {
-  deptSelect.innerHTML = '<option value="">All Departments</option>';
-  deptList.forEach(d => deptSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
-}
+      const deptList = [...new Set(data.table.map(row => row.department).filter(Boolean))].sort();
+    const deptSelect = document.getElementById('filterDeptDashboard');
+    if (deptSelect) {
+      deptSelect.innerHTML = '<option value="">All Departments</option>';
+      deptList.forEach(d => deptSelect.innerHTML += `<option value="${d.toLowerCase()}">${d}</option>`);
+    }
 
 
 

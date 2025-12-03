@@ -478,3 +478,102 @@ canvas {
   margin-top: 0;
   padding-top: 0;
 }
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.85);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+  color: #333;
+}
+
+.spinner {
+  border: 4px solid #ccc;
+  border-top: 4px solid #007bff;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .tabs {
+    flex-wrap: wrap;
+    font-size: var(--font-size-sm);
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-group {
+    width: 100%;
+  }
+
+  .btn {
+    width: 100%;
+    margin-top: var(--space-8);
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr; /* stack cards */
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr; /* one chart per row */
+  }
+
+  .table-wrapper {
+    max-height: none;
+    overflow-x: auto;
+  }
+
+  .data-table th, .data-table td {
+    font-size: var(--font-size-xs);
+    padding: var(--space-8);
+  }
+
+  .chart-container {
+    padding: var(--space-12);
+  }
+}
+
+@media (max-width: 480px) {
+  .header h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .header p {
+    font-size: var(--font-size-sm);
+  }
+
+  .tab {
+    flex: 1 1 100%; /* tabs full width */
+    text-align: center;
+  }
+
+  .metric-value {
+    font-size: var(--font-size-xl);
+  }
+
+  .chart-title {
+    font-size: var(--font-size-base);
+  }
+}
